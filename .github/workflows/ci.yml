@@ -1,0 +1,48 @@
+name: Kisan Vaani Safety & Integration Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  test-and-safety-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and Start All Microservices
+        env:
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: |
+          docker compose up -d --build
+          READY=0
+          for i in {1..30}; do
+            if curl -sf http://localhost:8000/health; then
+              echo "Orchestrator healthy"
+              READY=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "Orchestrator failed health check"
+            docker compose logs
+            exit 1
+          fi
+
+      - name: Run 54-Question Evaluation & Safety Gate
+        run: |
+          pip install requests
+          python tests/run_eval.py
+
+      - name: Validate Terraform Config
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - run: |
+          cd infra
+          terraform init -backend=false
+          terraform validate

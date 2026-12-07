@@ -1,0 +1,50 @@
+services:
+  ingestion:
+    build: ./services/ingestion
+    volumes:
+      - ./kisanvaani-data-pack:/app/data:ro
+      - ./reports:/app/reports
+      - shared_state:/app/shared
+      - hf_cache:/root/.cache/huggingface
+    environment:
+      - DATA_DIR=/app/data
+      - DB_PATH=/app/shared/kisanvaani.db
+      - CHROMA_PATH=/app/shared/chroma
+      - ANOMALIES_OUT=/app/reports/data_anomalies.json
+
+  orchestrator:
+    build: ./services/orchestrator
+    depends_on:
+      ingestion:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./kisanvaani-data-pack:/app/data:ro
+      - shared_state:/app/shared
+      - hf_cache:/root/.cache/huggingface
+    environment:
+      - DB_PATH=/app/shared/kisanvaani.db
+      - CHROMA_PATH=/app/shared/chroma
+      - FEEDS_DIR=/app/data/feeds
+      - IMAGES_DIR=/app/data/images
+      - SPEECH_URL=http://speech:8001
+      - LLM_BASE_URL=${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      - LLM_API_KEY=${LLM_API_KEY:-ollama}
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:1.5b}
+
+  speech:
+    build: ./services/speech
+    ports:
+      - "8001:8001"
+
+  frontend:
+    build: ./services/frontend
+    depends_on:
+      - orchestrator
+    ports:
+      - "3000:80"
+
+volumes:
+  shared_state:
+  hf_cache:

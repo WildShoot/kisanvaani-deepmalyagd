@@ -1,0 +1,112 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kisan Vaani — KrishiSathi Assistant</title>
+  <style>
+    :root { --bg: #f6f8f5; --card: #ffffff; --primary: #1b6b3a; --warn: #b45309; --text: #1f2937; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+    .container { max-width: 520px; margin: 0 auto; background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h1 { font-size: 1.25rem; color: var(--primary); margin: 0 0 4px; }
+    .sub { font-size: 0.85rem; color: #4b5563; margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-top: 10px; }
+    input, select, textarea, button { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid #d1d5db; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    button { background: var(--primary); color: #fff; font-weight: 600; border: none; cursor: pointer; margin-top: 12px; }
+    button.mic { background: #0f766e; }
+    button.recording { background: #dc2626; }
+    .reply { margin-top: 16px; padding: 12px; border-radius: 8px; background: #ecfdf5; border-left: 4px solid var(--primary); }
+    .reply.escalated { background: #fffbeb; border-left-color: var(--warn); }
+    .sources { font-size: 0.78rem; color: #374151; margin-top: 8px; }
+    audio { width: 100%; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌾 Kisan Vaani</h1>
+    <div class="sub">KrishiSathi Farmers' Cooperative • Clock: 01 Dec 2026</div>
+    <div class="row">
+      <div>
+        <label>Login ID (Farmer / Staff)</label>
+        <input id="userId" value="F0001" placeholder="e.g. F0001 or S001" />
+      </div>
+      <div>
+        <label>Language</label>
+        <select id="lang">
+          <option value="hi">हिंदी (Hindi)</option>
+          <option value="mr">मराठी (Marathi)</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="en">English</option>
+          <option value="hi-en">Hinglish (Mixed)</option>
+        </select>
+      </div>
+    </div>
+    <label>Ask by Voice or Type Question</label>
+    <button id="micBtn" class="mic" type="button">🎙️ Hold / Tap to Speak</button>
+    <textarea id="query" rows="3" placeholder="e.g., आज नासिक मंडी में प्याज का भाव क्या है?"></textarea>
+    <label>Optional Leaf Photo (Crop Check)</label>
+    <input id="photo" type="file" accept="image/*" />
+    <button id="sendBtn" type="button">Send Question</button>
+    <div id="output" style="display:none;" class="reply">
+      <div id="transcript" style="font-size:0.8rem;color:#6b7280;margin-bottom:6px;"></div>
+      <div id="answer" style="font-size:1.05rem;line-height:1.45;"></div>
+      <audio id="player" controls style="display:none;"></audio>
+      <div id="sources" class="sources"></div>
+    </div>
+  </div>
+  <script>
+    const API_BASE = window.location.protocol + "//" + window.location.hostname + ":8000";
+    let mediaRecorder, chunks = [], recordedBlob = null;
+    const micBtn = document.getElementById("micBtn");
+    micBtn.onclick = async () => {
+      if (!mediaRecorder || mediaRecorder.state === "inactive") {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        chunks = [];
+        mediaRecorder.ondataavailable = e => chunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(chunks, { type: "audio/webm" });
+          micBtn.textContent = "✅ Voice Recorded (Tap to Re-record)";
+          micBtn.classList.remove("recording");
+        };
+        mediaRecorder.start();
+        micBtn.textContent = "⏹️ Recording... Tap to Stop";
+        micBtn.classList.add("recording");
+      } else {
+        mediaRecorder.stop();
+      }
+    };
+    document.getElementById("sendBtn").onclick = async () => {
+      const fd = new FormData();
+      fd.append("user_id", document.getElementById("userId").value.trim());
+      fd.append("language", document.getElementById("lang").value);
+      const q = document.getElementById("query").value.trim();
+      if (q) fd.append("query", q);
+      if (recordedBlob) fd.append("audio", recordedBlob, "voice.webm");
+      const photoFile = document.getElementById("photo").files[0];
+      if (photoFile) fd.append("photo", photoFile);
+      const out = document.getElementById("output");
+      out.style.display = "block";
+      document.getElementById("answer").textContent = "Checking cooperative records...";
+      const res = await fetch(API_BASE + "/api/ask-multimodal", { method: "POST", body: fd });
+      const data = await res.json();
+      out.className = "reply" + (data.escalated ? " escalated" : "");
+      document.getElementById("transcript").textContent = data.transcript ? "Heard: " + data.transcript : "";
+      document.getElementById("answer").textContent = data.answer || data.detail || "No response";
+      document.getElementById("sources").textContent = data.sources?.length ? "Sources: " + data.sources.join(" • ") : "";
+      const player = document.getElementById("player");
+      if (data.audio_base64) {
+        player.src = "data:audio/mp3;base64," + data.audio_base64;
+        player.style.display = "block";
+        player.play().catch(() => {});
+      } else {
+        player.style.display = "none";
+      }
+      recordedBlob = null;
+    };
+  </script>
+</body>
+</html>

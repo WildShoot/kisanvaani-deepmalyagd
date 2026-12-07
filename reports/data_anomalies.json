@@ -1,0 +1,80 @@
+[
+  {
+    "source": "chemicals.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'notes': 5}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "depot_inventory.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'next_restock_date': 115}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "insurance_claims.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'assessed_loss_pct': 5, 'approved_amount_rs': 5, 'paid_on': 8, 'rejection_reason': 12}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "ledger.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'reference': 238}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "msp_procurement.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'coop_procurement_rate_rs_per_quintal': 3}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "orders.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'delivered_on': 46, 'delay_reason': 79}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "orders.csv",
+    "category": "Future Timestamp Anomaly",
+    "details": "4 rows in `delivered_on` are after simulated clock `2026-12-01`",
+    "handling": "Flagged in audit report; retained for inspection with temporal warning"
+  },
+  {
+    "source": "schemes.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'superseded_documents': 2}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "staff.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'district': 5, 'villages': 5, 'domains': 9}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "subsidy_applications.csv",
+    "category": "Null / Missing Values",
+    "details": "Missing values detected: {'subsidy_rs': 1, 'paid_on': 2}",
+    "handling": "Preserved NULLs in SQLite; typed tools handle missing optional fields gracefully"
+  },
+  {
+    "source": "feeds/prices_latest.json",
+    "category": "Stale Feed Record",
+    "details": "Record for Erode / groundnut dated 2026-11-24 is stale",
+    "handling": "Market agent serves value with an explicit staleness date caveat"
+  },
+  {
+    "source": "knowledge/schemes/drip_subsidy_circular_2025_scanned.pdf",
+    "category": "Scanned Image-Only PDF",
+    "details": "Extracted 719 chars via Tesseract OCR",
+    "handling": "OCR completed cleanly"
+  },
+  {
+    "source": "knowledge/schemes/drip_subsidy_circular_2025_scanned.pdf",
+    "category": "Superseded Document",
+    "details": "Marked superseded in schemes.csv / manifest.csv",
+    "handling": "Indexed with is_superseded=True; excluded from default search unless historical version is requested"
+  }
+]
