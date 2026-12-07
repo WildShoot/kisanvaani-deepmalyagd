@@ -1,10 +1,12 @@
-# AI usage log
 
 I use AI as an assistant. This log records what it did, what I did, where it was wrong or limited, and what changed.
-
-| =Date -| Task | AI's part | My part | Where AI was wrong or limited | What changed |
-|--=-----|---|---|---|---|---|
-| 4 Dec -| Understand and plan the project | Explained the brief; proposed architecture and build order | Shared the brief and data pack; asked for the reasoning behind each step | Planned before seeing the data | Data pack checked afterwards |
-| 4 Dec -| Choose models | Proposed models and services | Set the free-only limit; checked and reported my laptop's specs | First choices (BGE-M3, 3B model) were too heavy for 8 GB RAM | Revised to smaller models, not yet tested |
-| 5 Dec -| Draft the design note | Drafted README and design note |  what I reviewed and changed | Models and design are untested | Modify the README
-
+ 
+| Date | Task | AI's part | My part | Where AI was wrong or limited | What changed |
+|---|---|---|---|---|---|
+| 4 Dec | Understand and plan the project | Explained the brief; proposed architecture and build order | Shared the brief and data pack; asked for the reasoning behind each step | Planned before seeing the data | Checked the data pack afterwards and adjusted the plan |
+| 4 Dec | Choose models | Proposed models and services | Set the free-only limit; checked and reported my laptop's specs (8 GB RAM, 4 GB GPU) | First choices (BGE-M3, 3B model) were too heavy for 8 GB RAM | Revised to smaller models (qwen2.5:1.5b, faster-whisper, multilingual-e5), pending testing |
+| 5 Dec | Draft the design note | Drafted README.md and design note | Reviewed assumptions, language scope, and architecture | Models and design were untested at that stage | Updated the README and moved to implementation |
+| 6 Dec | Build initial microservices, Terraform, CI, and eval runner | Generated ingest.py, orchestrator (main.py, agents.py, safety.py, rbac.py, vision.py), speech_service.py, frontend/index.html, docker-compose.yml, infra/main.tf, .github/workflows/ci.yml, and tests/run_eval.py | Set up local Ollama and Docker environment; ran initial evaluation | Initial run scored 2/54 (error on most questions): ingest.py double-prefixed knowledge/ paths (indexing 0 docs), deduplicated composite-key CSVs on column 0 (dropping 338 mandi_prices, 112 depot_inventory, and 7 dose_limits rows), flagged valid negative debits in ledger.csv, and dropped superseded docs (Q030); safety.py omitted weather rain/wind checks and unlisted (chemical, crop) blocking; agents.py dumped raw JSON causing 45s timeouts | Audited reports/data_anomalies.json and EVALUATION.md to list every broken component before fixing |
+| 7 Dec | Fix ingestion, safety, RBAC, and Docker caching | Diagnosed root causes and proposed/implemented fixes across ingest.py, safety.py, rbac.py, docker-compose.yml, and ci.yml | Verified container status, inspected failures (Q001-Q054), and directed step-by-step fixes | orchestrator build failed on OneDrive __pycache__/*.pyc; "rice" matched "price" as a substring in commodity detection; Sanwer wasn't matched in depots.villages_served; qwen2.5:1.5b dropped exact IDs/dates/numbers in Hindi/Marathi/Telugu/Tamil or entered repetition loops; Q026 skipped drip math when subsidy_applications had a row; Q047 missed finance_agent | Added .dockerignore and shared hf_cache volume; refactored into domain_agents.py with keyword + glossary.csv routing first, word-boundary matching, is_superseded metadata filtering, frequency_penalty=0.5, weather/unlisted-crop/draft checks in safety.py, +91 PII masking, and deterministic DB fact grounding, reaching 54/54 (100%) with 0 safety and 0 privacy failures |
+| 7 Dec | Finalize reports, docs, and verification | Drafted updated AI_LOG.md and listed remaining validation checks | Reviewed AI log, verified UI/voice in browser, updated README.md (with cost/question), and validated infra/main.tf | AI cannot judge final presentation or run live walkthroughs | Final checks and presentation review done by me |
+ 
