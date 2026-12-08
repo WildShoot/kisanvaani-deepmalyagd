@@ -35,6 +35,8 @@ services:
 
   speech:
     build: ./services/speech
+    volumes:
+      - hf_cache:/root/.cache/huggingface
     ports:
       - "8001:8001"
 

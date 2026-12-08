@@ -69,6 +69,37 @@ resource "aws_ecs_task_definition" "speech" {
   ])
 }
 
+resource "aws_ecs_task_definition" "ingestion" {
+  family                   = "kisanvaani-ingestion"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = "512"
+  memory                   = "1024"
+  container_definitions = jsonencode([
+    {
+      name      = "ingestion"
+      image     = "kisanvaani/ingestion:latest"
+      essential = true
+    }
+  ])
+}
+
+resource "aws_ecs_task_definition" "frontend" {
+  family                   = "kisanvaani-frontend"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = "256"
+  memory                   = "512"
+  container_definitions = jsonencode([
+    {
+      name         = "frontend"
+      image        = "kisanvaani/frontend:latest"
+      essential    = true
+      portMappings = [{ containerPort = 80, hostPort = 80 }]
+    }
+  ])
+}
+
 output "ecs_cluster_name" {
   value = aws_ecs_cluster.kisan_vaani.name
 }
